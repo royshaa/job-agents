@@ -37,4 +37,30 @@ public class JobPostingsController : ControllerBase
         _postings[id] = posting;
         return CreatedAtAction(nameof(GetById), new { id = posting.Id }, posting);
     }
+
+    [HttpDelete("{id:int}")]
+    public IActionResult DeleteJobPosting(int id)
+    {
+        if (_postings.TryRemove(id, out _))
+        {
+            return NoContent();
+        }
+        return NotFound();
+    }
+
+    [HttpPut("{id:int}")]
+    public IActionResult UpdateJobPosting(int id, JobPosting posting)
+    {
+        if (!_postings.TryGetValue(id, out JobPosting? value))
+        {
+            return NotFound();
+        }
+        posting.Id = id;
+        posting.CreatedAt = value.CreatedAt;
+        if (_postings.TryUpdate(id, posting, value))
+        {
+            return NoContent();
+        }
+        return _postings.ContainsKey(id) ? Conflict() : NotFound();
+    }
 }
