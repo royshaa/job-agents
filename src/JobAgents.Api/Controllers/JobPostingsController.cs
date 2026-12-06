@@ -29,12 +29,38 @@ public class JobPostingsController : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<JobPosting> Post(JobPosting posting)
+    public ActionResult<JobPosting> Create(JobPosting posting)
     {
         var id = Interlocked.Increment(ref _lastId);
         posting.Id = id;
         posting.CreatedAt = DateTimeOffset.UtcNow;
         _postings[id] = posting;
         return CreatedAtAction(nameof(GetById), new { id = posting.Id }, posting);
+    }
+
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id, JobPosting posting)
+    {
+        if (!_postings.TryGetValue(id, out JobPosting? existing))
+        {
+            return NotFound();
+        }
+        posting.Id = id;
+        posting.CreatedAt = existing.CreatedAt;
+        if (_postings.TryUpdate(id, posting, existing))
+        {
+            return NoContent();
+        }
+        return _postings.ContainsKey(id) ? Conflict() : NotFound();
+    }
+
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
+    {
+        if (_postings.TryRemove(id, out _))
+        {
+            return NoContent();
+        }
+        return NotFound();
     }
 }

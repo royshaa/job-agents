@@ -1,8 +1,9 @@
 @JobAgents.Api_HostAddress = https://localhost:7109
 
-### get all
-GET {{JobAgents.Api_HostAddress}}/api/job-postings
-Accept: application/json
+# =====================================================================
+# Basic flow
+# Run "create" first. The requests below use its id.
+# =====================================================================
 
 ### create
 # @name createPosting
@@ -11,19 +12,43 @@ Content-Type: application/json
 
 {
   "title": "Senior .NET Developer",
-  "company": "Contoso"
+  "company": "Contoso",
+  "location": "Tel Aviv",
+  "url": "https://example.com/jobs/1"
 }
 
-### get the posting just created (send "create" first)
+### get all
+GET {{JobAgents.Api_HostAddress}}/api/job-postings
+Accept: application/json
+
+### get by id (the posting just created)
 GET {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+
+###
+# =====================================================================
+# Not found / routing
+# =====================================================================
 
 ### not found
 GET {{JobAgents.Api_HostAddress}}/api/job-postings/999
 
-### not a number
+### not a number (route constraint :int)
 GET {{JobAgents.Api_HostAddress}}/api/job-postings/abc
 
-### validation 1: empty title
+###
+# =====================================================================
+# Validation (POST)
+# =====================================================================
+
+### validation 1: missing title
+POST {{JobAgents.Api_HostAddress}}/api/job-postings
+Content-Type: application/json
+
+{
+  "company": "Contoso"
+}
+
+### validation 2: empty title
 POST {{JobAgents.Api_HostAddress}}/api/job-postings
 Content-Type: application/json
 
@@ -32,21 +57,12 @@ Content-Type: application/json
   "company": "Contoso"
 }
 
-### validation 2: whitespace title
+### validation 3: whitespace title
 POST {{JobAgents.Api_HostAddress}}/api/job-postings
 Content-Type: application/json
 
 {
   "title": "   ",
-  "company": "Contoso"
-}
-
-### validation 3: title too long (paste 300 chars)
-POST {{JobAgents.Api_HostAddress}}/api/job-postings
-Content-Type: application/json
-
-{
-  "title": "PASTE_300_CHARS_HERE",
   "company": "Contoso"
 }
 
@@ -60,7 +76,7 @@ Content-Type: application/json
   "url": "not-a-url"
 }
 
-### validation 5: two errors
+### validation 5: two errors at once
 POST {{JobAgents.Api_HostAddress}}/api/job-postings
 Content-Type: application/json
 
@@ -68,3 +84,65 @@ Content-Type: application/json
   "title": "",
   "company": "x"
 }
+
+###
+# =====================================================================
+# Update (PUT)
+# =====================================================================
+
+### put 1: update existing -> 204
+PUT {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Team Lead .NET",
+  "company": "Contoso",
+  "location": "Remote",
+  "url": "https://example.com/jobs/1",
+  "description": "Updated by PUT"
+}
+
+### put 2: verify -> new values, same createdAt
+GET {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+
+### put 3: not found -> 404
+PUT {{JobAgents.Api_HostAddress}}/api/job-postings/999
+Content-Type: application/json
+
+{
+  "title": "Team Lead .NET",
+  "company": "Contoso"
+}
+
+### put 4: invalid body -> 400
+PUT {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "company": "Contoso"
+}
+
+### put 5: id in body differs from route -> body id is ignored
+PUT {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "id": 12345,
+  "title": "Team Lead .NET (id mismatch test)",
+  "company": "Contoso"
+}
+
+###
+# =====================================================================
+# Delete
+# =====================================================================
+
+### delete 1: delete existing -> 204
+DELETE {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+
+### delete 2: delete again -> ?  (guess before running)
+DELETE {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+
+### delete 3: get deleted -> 404
+GET {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
