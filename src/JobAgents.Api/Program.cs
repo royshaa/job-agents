@@ -12,6 +12,10 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 
 // Middleware: order matters
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler();
+}
 app.UseStatusCodePages();
 app.UseHttpsRedirection();
 app.UseAuthorization();

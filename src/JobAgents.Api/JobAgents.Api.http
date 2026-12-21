@@ -146,3 +146,11 @@ DELETE {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.b
 
 ### delete 3: get deleted -> 404
 GET {{JobAgents.Api_HostAddress}}/api/job-postings/{{createPosting.response.body.$.id}}
+
+###
+# =====================================================================
+# Error handling
+# =====================================================================
+
+### get 1: thorw InvalidOperationException
+GET {{JobAgents.Api_HostAddress}}/api/diagnostics/throw
